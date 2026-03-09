@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generatore Icona Chrome - Alta Qualità</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .checkerboard {
+            background-color: #f0f0f0;
+            background-image: 
+                linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc),
+                linear-gradient(45deg, #ccc 25%, transparent 25%, transparent 75%, #ccc 75%, #ccc);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+        }
+        canvas {
+            /* Impone al browser di non sfocare i pixel in fase di visualizzazione */
+            image-rendering: high-quality;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800 font-sans p-6">
+
+    <div class="max-w-5xl mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden">
+        <div class="bg-slate-800 p-6 text-white">
+            <h1 class="text-2xl font-bold flex items-center gap-3">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-emerald-400"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                Generatore Icona Chrome - Motore Alta Qualità
+            </h1>
+            <p class="text-slate-300 mt-2 text-sm">Esportazione in formato PNG lossless (senza perdita di dati) con anti-aliasing di massima qualità.</p>
+        </div>
+
+        <div class="p-8 grid grid-cols-1 lg:grid-cols-2 gap-10">
+            
+            <!-- Controlli -->
+            <div class="space-y-6">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">1. Carica il file immagine</label>
+                    <input type="file" id="imageUpload" accept="image/*" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-bold file:bg-slate-800 file:text-white hover:file:bg-slate-700 transition cursor-pointer">
+                </div>
+
+                <div class="space-y-5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <label class="block text-sm font-semibold text-slate-700">2. Regola inquadratura (Senza perdere qualità)</label>
+                    
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-500 mb-2">
+                            <span>Ingrandimento</span>
+                            <span id="zoomValue" class="text-emerald-600 font-bold">100%</span>
+                        </div>
+                        <input type="range" id="zoom" min="10" max="300" value="100" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-500 mb-2">
+                            <span>Spostamento Orizzontale</span>
+                        </div>
+                        <input type="range" id="offsetX" min="-200" max="200" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-medium text-slate-500 mb-2">
+                            <span>Spostamento Verticale</span>
+                        </div>
+                        <input type="range" id="offsetY" min="-200" max="200" value="0" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+                </div>
+
+                <div class="space-y-3 p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="circularCrop" class="w-5 h-5 text-emerald-600 rounded border-emerald-300 focus:ring-emerald-500">
+                        <span class="text-sm font-medium text-emerald-900">Ritaglia a cerchio perfetto (Diametro 112px, standard per icone circolari)</span>
+                    </label>
+
+                    <label class="flex items-center space-x-3 cursor-pointer">
+                        <input type="checkbox" id="showGuides" checked class="w-5 h-5 text-emerald-600 rounded border-emerald-300 focus:ring-emerald-500">
+                        <span class="text-sm font-medium text-emerald-900">Mostra guide rosse di sicurezza (128x128 vs 96x96)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Anteprima e Download -->
+            <div class="flex flex-col items-center justify-start">
+                <div class="bg-white p-4 rounded-xl border-2 border-slate-200 shadow-sm w-full flex flex-col items-center">
+                    <p class="text-sm font-bold text-slate-700 mb-4">Anteprima Motore di Rendering</p>
+                    
+                    <!-- Canvas visibile (visualizzazione ingrandita per comodità, ma elaborazione precisa) -->
+                    <div class="checkerboard rounded-xl shadow-inner border border-slate-300 overflow-hidden relative" style="width: 256px; height: 256px;">
+                        <canvas id="iconCanvas" width="256" height="256" class="w-full h-full"></canvas>
+                    </div>
+
+                    <div class="mt-8 w-full space-y-3">
+                        <button id="download128Btn" class="w-full py-3 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg shadow-md transition duration-200 flex justify-center items-center gap-2 opacity-50 cursor-not-allowed" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Scarica Icona 128x128 (Per ZIP)
+                        </button>
+                        
+                        <button id="download512Btn" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-md transition duration-200 flex justify-center items-center gap-2 opacity-50 cursor-not-allowed" disabled>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Scarica Versione 512x512 (HQ)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Utilizziamo un canvas interno a 512x512 per i calcoli ad alta risoluzione,
+        // che poi scaleremo per l'esportazione garantendo la massima qualità e zero sgranature.
+        const WORK_SIZE = 512;
+        
+        const canvas = document.getElementById('iconCanvas');
+        const ctx = canvas.getContext('2d', { alpha: true });
+        
+        // Configurazione per massima qualità di rendering
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        const imageUpload = document.getElementById('imageUpload');
+        const zoomCtrl = document.getElementById('zoom');
+        const offsetXCtrl = document.getElementById('offsetX');
+        const offsetYCtrl = document.getElementById('offsetY');
+        const zoomValue = document.getElementById('zoomValue');
+        const circularCropCtrl = document.getElementById('circularCrop');
+        const showGuidesCtrl = document.getElementById('showGuides');
+        const download128Btn = document.getElementById('download128Btn');
+        const download512Btn = document.getElementById('download512Btn');
+
+        let img = new Image();
+        let imageLoaded = false;
+
+        let scale = 1;
+        let dx = 0;
+        let dy = 0;
+
+        imageUpload.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    img.onload = function() {
+                        imageLoaded = true;
+                        
+                        // Calcola scala iniziale basata sull'area di sicurezza (circa il 75% dello spazio)
+                        const safeArea = WORK_SIZE * 0.75;
+                        const scaleX = safeArea / img.width;
+                        const scaleY = safeArea / img.height;
+                        scale = Math.min(scaleX, scaleY);
+                        
+                        zoomCtrl.value = 100;
+                        zoomValue.textContent = '100%';
+                        offsetXCtrl.value = 0;
+                        offsetYCtrl.value = 0;
+                        dx = 0;
+                        dy = 0;
+
+                        download128Btn.disabled = false;
+                        download128Btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        download512Btn.disabled = false;
+                        download512Btn.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                        draw();
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        zoomCtrl.addEventListener('input', (e) => {
+            zoomValue.textContent = e.target.value + '%';
+            draw();
+        });
+
+        offsetXCtrl.addEventListener('input', draw);
+        offsetYCtrl.addEventListener('input', draw);
+        circularCropCtrl.addEventListener('change', draw);
+        showGuidesCtrl.addEventListener('change', draw);
+
+        function drawToContext(context, size, drawGuidesFlag = false) {
+            context.clearRect(0, 0, size, size);
+            
+            // Applica smoothing anche al contesto di destinazione
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+
+            if (!imageLoaded) return;
+
+            context.save();
+
+            // Il centro geometrico
+            const center = size / 2;
+
+            // Ritaglio circolare
+            if (circularCropCtrl.checked) {
+                context.beginPath();
+                const cropRadius = size * (56 / 128); // 56 su 128 equivale a 112px di diametro
+                context.arc(center, center, cropRadius, 0, Math.PI * 2);
+                context.clip();
+            }
+
+            // Calcolo scala relativa rispetto allo slider e alla dimensione del canvas
+            const baseScale = Math.min((size * 0.75) / img.width, (size * 0.75) / img.height);
+            const userZoom = parseInt(zoomCtrl.value) / 100;
+            const finalScale = baseScale * userZoom;
+
+            const imgWidth = img.width * finalScale;
+            const imgHeight = img.height * finalScale;
+            
+            // Offset basato sulla dimensione corrente
+            const userDx = parseInt(offsetXCtrl.value) * (size / 256);
+            const userDy = parseInt(offsetYCtrl.value) * (size / 256);
+
+            const x = (size - imgWidth) / 2 + userDx;
+            const y = (size - imgHeight) / 2 + userDy;
+
+            context.drawImage(img, x, y, imgWidth, imgHeight);
+            context.restore();
+
+            // Guide di sicurezza
+            if (drawGuidesFlag) {
+                context.save();
+                context.lineWidth = Math.max(1, size / 128); // Scala lo spessore
+                context.strokeStyle = 'rgba(239, 68, 68, 0.8)'; // Rosso acceso
+                context.setLineDash([Math.max(4, size/64), Math.max(4, size/64)]);
+
+                // Area 96x96 equivalente
+                const padding = size * (16 / 128);
+                const innerSize = size * (96 / 128);
+                context.strokeRect(padding, padding, innerSize, innerSize);
+
+                // Cerchio di sicurezza per icone circolari (Diametro 112px)
+                context.beginPath();
+                const guideRadius = size * (56 / 128);
+                context.arc(center, center, guideRadius, 0, Math.PI * 2);
+                context.stroke();
+
+                // Assi
+                context.beginPath();
+                context.moveTo(center, 0);
+                context.lineTo(center, size);
+                context.moveTo(0, center);
+                context.lineTo(size, center);
+                context.stroke();
+
+                context.restore();
+            }
+        }
+
+        function draw() {
+            // Disegniamo sul canvas visibile che è 256x256
+            drawToContext(ctx, canvas.width, showGuidesCtrl.checked);
+        }
+
+        function exportImage(targetSize, filename) {
+            if (!imageLoaded) return;
+
+            // Creiamo un canvas temporaneo della dimensione esatta richiesta
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = targetSize;
+            exportCanvas.height = targetSize;
+            const exportCtx = exportCanvas.getContext('2d', { alpha: true });
+            
+            exportCtx.imageSmoothingEnabled = true;
+            exportCtx.imageSmoothingQuality = 'high';
+
+            // Disegniamo a dimensione target (Senza guide)
+            drawToContext(exportCtx, targetSize, false);
+
+            // Esportazione in formato PNG lossless
+            const dataURL = exportCanvas.toDataURL('image/png', 1.0);
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = dataURL;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        download128Btn.addEventListener('click', () => exportImage(128, 'icon_128.png'));
+        download512Btn.addEventListener('click', () => exportImage(512, 'icon_512_hq.png'));
+
+        // Disegno iniziale vuoto
+        ctx.fillStyle = "rgba(0,0,0,0.03)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("L'anteprima apparirà qui", canvas.width/2, canvas.height/2);
+    </script>
+</body>
+</html>
